@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An interactive example of writing and reviewing a test case with AI, Azure DevOps, and a shared memory layer.">
+<title>Writing test cases with AI</title>
+<style>
+:root{color-scheme:light;--ink:#17284f;--muted:#4d5870;--paper:#f8f6ef;--panel:#fffdf7;--line:#b8c3d8;--blue:#2349b8;--tint:#e8edfb;--radius:5px;--serif:Georgia,serif}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,-apple-system,sans-serif}
+a{color:var(--blue);text-underline-offset:.22em}
+a:hover{text-decoration-thickness:2px}
+button,summary{cursor:pointer}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ae591d;outline-offset:4px}
+[hidden]{display:none!important}
+.skip{position:absolute;top:0;left:1rem;transform:translateY(-150%);padding:.5rem 1rem;background:var(--panel);z-index:2}
+.skip:focus{transform:translateY(0)}
+.wrap{width:min(70rem,calc(100% - 2 * clamp(1rem,4vw,4rem)));margin-inline:auto}
+header .wrap{min-height:4.45rem;display:flex;align-items:center;justify-content:space-between;gap:.65rem 2rem;border-bottom:1px solid var(--ink)}
+.wordmark{font:700 1.28rem/1.2 var(--serif);color:var(--ink);text-decoration:none;white-space:nowrap}
+nav{display:flex;gap:.25rem clamp(.85rem,2.5vw,2rem);flex-wrap:wrap}
+nav a{color:var(--ink);font-size:.9rem;font-weight:650;text-decoration:none;padding:.3rem 0}
+nav a:hover{text-decoration:underline}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0}
+h1,h2,h3{font-family:var(--serif);line-height:1.07;letter-spacing:-.036em}
+h1{font-size:clamp(3rem,6.2vw,5.65rem);max-width:11ch;font-weight:500}
+h2{font-size:clamp(2rem,4.3vw,3.55rem);font-weight:500}
+h3{font-size:clamp(1.45rem,2.6vw,2.2rem);font-weight:600}
+p+ p{margin-top:.75rem}
+.hero{display:grid;grid-template-columns:1.22fr 1fr;align-items:center;gap:clamp(1.6rem,5vw,5rem);padding-block:clamp(3rem,7vw,6rem) clamp(2.9rem,6vw,4.7rem)}
+.hero p{max-width:47ch;margin-top:1.05rem;color:var(--muted);font-size:clamp(1rem,1.65vw,1.2rem)}
+.primary{display:inline-flex;align-items:center;gap:.7rem;width:fit-content;padding:.68rem .95rem;border-radius:var(--radius);font-weight:690;text-decoration:none;line-height:1.35}
+.primary{background:var(--blue);border:1px solid var(--blue);color:white;margin-top:1.25rem}
+.primary:hover{background:#1a3893}
+.primary svg{width:1em;height:1em}
+.hero ol{list-style:none;padding:0 0 0 clamp(1.3rem,3vw,2.5rem);border-left:1px solid var(--line);counter-reset:path}
+.hero li{display:flex;align-items:baseline;gap:.9rem;padding:.9rem 0;font:500 clamp(1.2rem,2.2vw,1.72rem)/1.2 var(--serif)}
+.hero li+li{border-top:1px solid var(--line)}
+.hero li::before{counter-increment:path;content:'0' counter(path);color:var(--blue);font:650 .75rem/1.5 system-ui,sans-serif;letter-spacing:.07em}
+section{scroll-margin-top:1.1rem}
+.section{border-top:1px solid var(--ink);padding-block:clamp(1.5rem,3.5vw,2.8rem) clamp(2.4rem,5vw,4rem)}
+.intro{margin-top:.5rem;max-width:62ch;color:var(--muted)}
+.walkthrough{border:1px solid var(--line);background:var(--panel);margin-top:1.3rem;border-radius:var(--radius);overflow:hidden}
+.tabs{display:none;grid-template-columns:repeat(3,1fr);background:var(--ink)}
+.walkthrough[data-ready] .tabs{display:grid}
+.tabs button{min-height:3.25rem;border:0;border-right:1px solid #516487;background:transparent;color:#fff;padding:.55rem .8rem;font-size:.92rem;font-weight:680;text-align:left}
+.tabs button:last-child{border-right:0}
+.tabs button:hover{background:#273e6b}
+.tabs button[aria-selected=true]{background:var(--blue)}
+.tabs button:focus-visible{outline-offset:-5px;outline-color:#ffcd8b}
+.tab-panel{padding:clamp(.95rem,2.8vw,2rem);min-height:17.4rem}
+.tab-panel:focus-visible{outline-offset:-5px}
+.panel-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(1rem,4vw,2.6rem);align-items:start}
+.panel-copy{display:grid;gap:.75rem;align-content:start}
+.panel-copy ul{padding-left:1.2rem}
+.aside{background:var(--tint);border-left:3px solid var(--blue);padding:1rem}
+.aside p{margin-top:.28rem;color:var(--muted)}
+.kicker{font-weight:700;font-size:.83rem;color:var(--blue)}
+.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.pair{padding:1rem;border:1px solid var(--line);border-top:3px solid var(--blue);display:grid;gap:.6rem;align-content:start}
+.pair dt{font-weight:730;font-size:.86rem}
+.pair dd{color:var(--muted)}
+.pair dd+dt{margin-top:.55rem}
+details{border-top:1px solid var(--line);padding:.65rem 0}
+summary{width:fit-content;font-weight:700;color:var(--blue)}
+summary:hover{text-decoration:underline}
+details>div,details>ul,details>dl{margin:.75rem 0 .3rem}
+details>ul{padding-left:1.2rem}
+details>ul li+li{margin-top:.3rem}
+.memory-demo{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(15rem,1fr);margin-top:1.25rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.memory-demo[hidden]{display:none}
+.memory-workspace{min-width:0;background:#18243e;color:#eff3ff;border-radius:var(--radius) 0 0 var(--radius)}
+.memory-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.75rem;border-bottom:1px solid #42516e}
+.memory-search{min-width:9rem;flex:1;display:flex;gap:.4rem}
+.memory-search input{min-width:0;width:100%;padding:.43em .65em;color:#f0f4ff;background:#122037;border:1px solid #66799e;border-radius:4px;font:inherit;font-size:.9rem}
+.memory-search input::placeholder{color:#b9c7e5}
+.memory-tools{display:flex;gap:.28rem}
+.memory-tools button{min-height:2.15rem;background:#243757;color:#f0f4ff;border:1px solid #66799e;border-radius:4px;padding:.2rem .65rem;font-weight:650}
+.memory-tools button:hover{background:#364f77}
+.memory-workspace :focus-visible{outline-color:#ffce89}
+.memory-canvas{display:block;width:100%;aspect-ratio:39/23;min-height:17rem;touch-action:none;cursor:grab;background:radial-gradient(circle at 49% 46%,#24334e,#18243e 72%);user-select:none}
+.memory-canvas.is-dragging,.memory-canvas.is-dragging .graph-node{cursor:grabbing}
+.graph-edge{stroke:#627494;stroke-width:1.12;opacity:.58;vector-effect:non-scaling-stroke}
+.graph-edge.is-linked{stroke:#cbd9ff;stroke-width:1.7;opacity:.9}
+.graph-edge.is-dimmed{opacity:.17}
+.graph-node{cursor:pointer;outline:none}
+.graph-node .dot{fill:var(--node-color);stroke:#18243e;stroke-width:2;vector-effect:non-scaling-stroke}
+.graph-node .halo{fill:none;stroke:#f1f5ff;stroke-width:2;opacity:0;vector-effect:non-scaling-stroke}
+.graph-node .node-target{fill:transparent}
+.graph-node text{fill:#eff3ff;font:500 12px system-ui,sans-serif;paint-order:stroke;stroke:#18243e;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.graph-node.is-dimmed{opacity:.24}
+.graph-node.is-selected text,.graph-node.is-match text{font-weight:750}
+.graph-node.is-selected .halo,.graph-node:focus-visible .halo{opacity:1}
+.graph-node:hover .dot{stroke:#eff3ff}
+.memory-legend{display:flex;gap:.35rem .9rem;flex-wrap:wrap;padding:.58rem .75rem;font-size:.78rem;line-height:1.35;border-top:1px solid #42516e;color:#dce6ff}
+.memory-legend span{display:inline-flex;align-items:center;gap:.35rem}
+.memory-legend span::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--node-color)}
+.memory-status{display:block;min-height:2.55rem;padding:.45rem .75rem;color:#dce6ff;font-size:.82rem}
+.memory-inspector{min-width:0;padding:clamp(1rem,2.4vw,1.55rem);border-left:1px solid var(--line);display:grid;align-content:start;gap:.64rem}
+.memory-inspector h3{font-size:clamp(1.4rem,2.5vw,1.95rem)}
+.memory-inspector p,.memory-inspector dd{color:var(--muted)}
+.memory-inspector .kicker{color:var(--blue)}
+.memory-inspector dl{display:grid;grid-template-columns:max-content 1fr;gap:.22rem .7rem;font-size:.86rem}
+.memory-inspector dt{font-weight:720}
+.memory-inspector ul{display:grid;gap:.32rem;list-style:none;padding:0;margin:0}
+.memory-inspector button{padding:0;border:none;background:none;color:var(--blue);text-align:left;text-decoration:underline;text-underline-offset:.15em;font-size:.9rem}
+.memory-inspector h4{margin:.35rem 0 0}
+.node-context{--node-color:#d5dff1}
+.node-source{--node-color:#92b7ff}
+.node-requirement{--node-color:#7dd8c7}
+.node-test{--node-color:#c7acff}
+.node-decision{--node-color:#edba71}
+.node-question{--node-color:#f3a29e}
+.research{background:var(--ink);color:#fffdf7;padding-block:clamp(2rem,5vw,4rem)}
+.research a,.research summary{color:#d4dfff}
+.research .intro,.research p{color:#e1e8f8}
+.research-grid{margin-top:1.25rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem}
+.research-grid h3{font-size:1.55rem;margin-bottom:.55rem}
+.research-grid details{border-color:#7384a5}
+.research-grid ul{padding-left:1.2rem}
+.research-grid li+li{margin-top:.3rem}
+footer{background:var(--ink);color:#e1e8f8}
+footer .wrap{border-top:1px solid #7384a5;display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.75rem 0;font-size:.85rem}
+footer a{color:#d4dfff}
+@media(max-width:46rem){
+.hero{grid-template-columns:1fr;gap:1.5rem}
+.hero ol{padding-left:1rem}
+.hero li{padding:.56rem 0}
+.panel-grid,.memory-demo{grid-template-columns:1fr}
+.memory-inspector{border-left:0;border-top:1px solid var(--line)}
+.memory-workspace{border-radius:var(--radius) var(--radius) 0 0}
+.graph-node text{font-size:14px}
+}
+@media(max-width:32rem){
+header .wrap{padding:.6rem 0;align-items:flex-start;flex-direction:column}
+.hero{padding-block:2.3rem 2rem}
+.pairs,.research-grid{grid-template-columns:1fr;gap:.7rem}
+.tabs button{padding:.48rem .35rem;font-size:.82rem;min-height:3rem}
+footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header>
+ <div class="wrap">
+  <a class="wordmark" href="#top">QA workflow</a>
+  <nav aria-label="Main navigation">
+   <a href="#walkthrough">Walkthrough</a><a href="#memory">Memory layer</a><a href="#research">Research</a>
+  </nav>
+ </div>
+</header>
+<main id="main">
+ <div class="wrap">
+  <section class="hero" aria-labelledby="home-title">
+   <div>
+    <h1 id="home-title">Writing test cases with AI</h1>
+    <p>Start with the design document for a change request or new initiative. Work out what needs testing, then write new test cases for QA review.</p>
+    <a class="primary" href="#walkthrough">Explore the workflow <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 4v11m-5-5 5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+   </div>
+   <ol>
+    <li>Analyze the design</li>
+    <li>Decide what to test</li>
+    <li>Write and review test cases</li>
+   </ol>
+  </section>
+
+  <section class="section" id="walkthrough" aria-labelledby="walkthrough-title">
+   <h2 id="walkthrough-title">From design document to new test cases</h2>
+   <p class="intro">The design tells us what the system should do. Existing Azure DevOps cases show how the team writes tests.</p>
+   <div class="walkthrough">
+    <div class="tabs" role="tablist" aria-label="Walkthrough steps">
+     <button type="button" id="tab-rule" role="tab" aria-controls="rule">1. Analyze the design</button>
+     <button type="button" id="tab-coverage" role="tab" aria-controls="coverage">2. Decide what to test</button>
+     <button type="button" id="tab-draft" role="tab" aria-controls="draft">3. Write test cases</button>
+    </div>
+    <section class="tab-panel" id="rule" role="tabpanel" tabindex="0" aria-labelledby="tab-rule">
+     <div class="panel-grid">
+      <div class="panel-copy">
+       <h3>What does the design say?</h3>
+       <p>Read the design document and its requirements. Identify who uses the feature, what they can do, and what they should see. Note any details the document leaves open.</p>
+       <details>
+        <summary>Open a short example design</summary>
+        <div><p><strong>New feature: email preferences.</strong> On Notification Settings, a signed-in user can choose <strong>Email</strong> or <strong>No email</strong>. After they select <strong>Save</strong>, the same choice appears when they reopen the page.</p><p><strong>Open question:</strong> Which choice should a new account show before the user saves anything?</p></div>
+       </details>
+      </div>
+      <aside class="aside">
+       <strong>Output from this step</strong>
+       <p>A short list of requirements, their source sections, and questions for the person who owns the design.</p>
+      </aside>
+     </div>
+    </section>
+    <section class="tab-panel" id="coverage" role="tabpanel" tabindex="0" aria-labelledby="tab-coverage">
+     <div class="panel-grid">
+      <div class="panel-copy">
+       <h3>Which situations should we check?</h3>
+       <p>List the situations that prove the documented behavior. Include different roles, choices, or limits when the design says they affect the result.</p>
+       <details>
+        <summary>See situations from the example design</summary>
+        <ul><li>Switch from <strong>No email</strong> to <strong>Email</strong>, save, and reopen the page to confirm the choice.</li><li>Switch from <strong>Email</strong> to <strong>No email</strong>, save, and reopen the page to confirm the choice.</li><li>Ask what a new account should show before drafting a test for the default choice.</li></ul>
+       </details>
+      </div>
+      <aside class="aside">
+       <strong>Use the team’s knowledge</strong>
+       <p>Check the memory layer for earlier QA decisions and why they apply. Look at approved Azure DevOps cases for the team’s wording and level of detail.</p>
+      </aside>
+     </div>
+    </section>
+    <section class="tab-panel" id="draft" role="tabpanel" tabindex="0" aria-labelledby="tab-draft">
+     <div class="panel-grid">
+      <div class="panel-copy">
+       <h3>Write a case a tester can run</h3>
+       <p>Draft a title and setup for each case. Pair every <strong>Action</strong> with an <strong>Expected Result</strong> that a tester can observe. Use the team’s Azure DevOps style.</p>
+       <details>
+        <summary>Open a new test case from the example</summary>
+        <div><p><strong>Title:</strong> Verify that the Email preference is saved.</p><p><strong>Setup:</strong> Sign in with a test account that has <strong>No email</strong> saved. Open Notification Settings.</p></div>
+        <div class="pairs">
+         <div class="pair"><p class="kicker">Step 1</p><dl><dt>Action</dt><dd>Select Email, then select Save.</dd><dt>Expected Result</dt><dd>Email is selected.</dd></dl></div>
+         <div class="pair"><p class="kicker">Step 2</p><dl><dt>Action</dt><dd>Leave Notification Settings and reopen it.</dd><dt>Expected Result</dt><dd>Email is still selected.</dd></dl></div>
+        </div>
+        <p>Source: fictional Notification Settings design. The default for a new account still needs clarification.</p>
+       </details>
+      </div>
+      <aside class="aside">
+       <strong>QA checks the draft</strong>
+       <p>Verify that the cases cover the design and every expected result has a source. QA approves the new cases for Azure DevOps.</p>
+      </aside>
+     </div>
+    </section>
+   </div>
+  </section>
+
+  <section class="section" id="memory" aria-labelledby="memory-title">
+   <h2 id="memory-title">Explore the memory layer</h2>
+   <p class="intro">Follow a fictional change request from its design and requirements to draft tests, QA decisions, and the questions still open.</p>
+   <div class="memory-demo" id="memory-demo" hidden>
+    <div class="memory-workspace">
+     <div class="memory-toolbar">
+      <form class="memory-search" role="search">
+       <input type="search" id="memory-search" aria-label="Search notes" placeholder="Search notes or IDs">
+      </form>
+      <div class="memory-tools" role="group" aria-label="Graph view controls">
+       <button type="button" data-view="out" aria-label="Zoom out">−</button>
+       <button type="button" data-view="in" aria-label="Zoom in">+</button>
+       <button type="button" data-view="fit">Fit graph</button>
+      </div>
+     </div>
+     <svg class="memory-canvas" viewBox="0 0 780 460" role="group" aria-label="Linked QA notes" aria-describedby="memory-status">
+      <g class="graph-camera">
+       <g class="graph-edges" aria-hidden="true"></g>
+       <g class="graph-nodes"></g>
+      </g>
+     </svg>
+     <div class="memory-legend" aria-label="Note types">
+      <span class="node-context">Context</span><span class="node-source">Source</span><span class="node-requirement">Requirement</span><span class="node-test">Test case</span><span class="node-decision">QA record</span><span class="node-question">Open question</span>
+     </div>
+     <p class="memory-status" id="memory-status" aria-live="polite">Select a note. Drag the background to pan or drag a note to move it.</p>
+    </div>
+    <aside class="memory-inspector" aria-label="Selected memory note">
+     <p class="kicker" id="note-type"></p>
+     <h3 id="note-title" tabindex="-1"></h3>
+     <p id="note-body"></p>
+     <dl><dt>Reference</dt><dd id="note-ref"></dd><dt>Status</dt><dd id="note-status"></dd></dl>
+     <h4>Linked notes</h4>
+     <ul id="note-links"></ul>
+    </aside>
+   </div>
+   <noscript><p class="intro">The memory layer links the approved design to requirements, draft test cases, decisions, reasons, and open questions. Enable JavaScript to explore those links in the graph.</p></noscript>
+  </section>
+ </div>
+
+ <section class="research" id="research" aria-labelledby="research-title">
+  <div class="wrap">
+   <h2 id="research-title">What should we learn next?</h2>
+   <p class="intro">Where would this save the team the most effort: finding sources, writing cases, or fixing drafts?</p>
+   <div class="research-grid">
+    <div>
+     <h3>Compare two ways to find evidence</h3>
+     <details>
+      <summary>Tester selects the sources</summary>
+      <div><p>Give an approved AI model the current design, a few relevant Azure DevOps cases, and the applicable notes from the memory layer. Check how long it takes to get a case through QA review.</p></div>
+     </details>
+     <details>
+      <summary>AI searches for the sources</summary>
+      <div><p>If finding evidence takes time, compare automatic search with manual selection. Check whether search finds the current design and the right examples. This approach is called retrieval-augmented generation, or RAG.</p></div>
+     </details>
+    </div>
+    <div>
+     <h3>How we would tell what helps</h3>
+     <ul><li>Time to a QA-approved case</li><li>Corrections needed during review</li><li>Missing scenarios found</li></ul>
+     <details>
+      <summary>Research references</summary>
+      <ul>
+       <li><a href="https://arxiv.org/html/2510.03641">Industry study on test cases from prompts</a></li>
+       <li><a href="https://arxiv.org/html/2404.12772">Industry study on test scenarios using retrieval</a></li>
+       <li><a href="https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf#page=41">ISTQB test design techniques</a></li>
+      </ul>
+     </details>
+    </div>
+   </div>
+  </div>
+ </section>
+</main>
+<footer><div class="wrap"><span>Workflow research · Fictional example</span><a href="#top">Back to top</a></div></footer>
+<script>
+const walkthrough = document.querySelector('.walkthrough');
+const tabList = walkthrough.querySelector('.tabs');
+const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+
+function selectTab(activeTab, focus = false) {
+  tabs.forEach(tab => {
+    const selected = tab === activeTab;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+  });
+  if (focus) activeTab.focus();
+}
+
+tabList.addEventListener('click', event => {
+  const tab = event.target.closest('[role="tab"]');
+  if (tab) selectTab(tab);
+});
+
+tabList.addEventListener('keydown', event => {
+  const index = tabs.indexOf(event.target);
+  if (index === -1) return;
+  const destinations = {
+    ArrowLeft: (index + tabs.length - 1) % tabs.length,
+    ArrowRight: (index + 1) % tabs.length,
+    Home: 0,
+    End: tabs.length - 1
+  };
+  if (!Object.hasOwn(destinations, event.key)) return;
+  event.preventDefault();
+  selectTab(tabs[destinations[event.key]], true);
+});
+
+selectTab(tabs[0]);
+walkthrough.setAttribute('data-ready', '');
+
+const memoryDemo = document.querySelector('#memory-demo');
+const canvas = memoryDemo.querySelector('.memory-canvas');
+const camera = canvas.querySelector('.graph-camera');
+const nodesLayer = canvas.querySelector('.graph-nodes');
+const edgesLayer = canvas.querySelector('.graph-edges');
+const graphSearch = memoryDemo.querySelector('#memory-search');
+const graphStatus = memoryDemo.querySelector('#memory-status');
+const noteTitle = memoryDemo.querySelector('#note-title');
+const noteLinks = memoryDemo.querySelector('#note-links');
+const view = {x:0,y:0,scale:1};
+const bounds = canvas.viewBox.baseVal;
+
+// The graph models a single fictional change packet. IDs are local sample references.
+const noteData = [
+  ['feature','context',354,222,'Email preferences','Email preference settings','CR-0142','In QA design',
+   'This change adds an Email or No email choice to Notification Settings. The design, draft cases, and QA decisions below belong to the same release scope.'],
+  ['brief','context',301,66,'CR-0142','Change request','CR-0142 · Scope','Confirmed',
+   'Add a signed-in notification preference. Scope covers what the user can select and whether the selection persists. Message delivery is handled separately.'],
+  ['design','source',123,140,'Design v1.2','Notification Settings design','DES-0142 v1.2 · §3','Approved for QA design',
+   'The design describes both preference options, the Save action, and reading the saved preference on reopen. The default for new accounts is still open.'],
+  ['prior','source',48,65,'Design v1.1','Earlier design revision','DES-0142 v1.1 · §3','Superseded',
+   'The earlier revision mentions saving a preference but leaves the next visit unspecified. Use v1.2 for expected results and keep this version for context.'],
+  ['flow','source',47,224,'Settings flow','Notification Settings screen flow','DES-0142 v1.2 · §3.1','Approved for QA design',
+   'A signed-in user opens Notification Settings, selects Email or No email, and selects Save.'],
+  ['choice','requirement',244,158,'REQ-01 · Choice','User can choose Email or No email','DES-0142 v1.2 · REQ-01','Supported by design',
+   'Notification Settings shows both choices. Test each choice with an account that starts on the opposite preference.'],
+  ['save','requirement',153,270,'REQ-02 · Save','Saved choice appears on reopen','DES-0142 v1.2 · REQ-02','Supported by design',
+   'When a user saves their choice and reopens Notification Settings, the same choice appears.'],
+  ['access','requirement',60,334,'REQ-03 · Access','User must be signed in','DES-0142 v1.2 · REQ-03','Supported by design',
+   'Use a signed-in account for the preference cases. The separate access case checks a signed-out visit against the documented sign-in flow.'],
+  ['default','question',174,395,'Q-014 · Default','What should a new account show?','Q-014 · Design clarification','Open',
+   'The design doesn’t say whether a new account defaults to Email or No email. Ask the design owner before setting the expected result.'],
+  ['scope','context',492,66,'Coverage list','Requirements and case coverage','QA-0142 · Coverage','Draft',
+   'Draft cases cover enabling and turning off email and opening Settings while signed out. Coverage of the new-account default is waiting on Q-014.'],
+  ['ado','test',537,155,'Azure DevOps suite','Notification Settings test suite','ADO · Demo suite QA-0142','Draft',
+   'Groups the new test cases for this change. Use the team’s existing writing standard for titles, setup, Action, and Expected Result.'],
+  ['enable','test',673,70,'TC-201 · Email','Verify that Email is saved','ADO · TC-201','Draft for review',
+   'Start with No email saved. Choose Email and select Save. Reopen Notification Settings and check that Email is still selected.'],
+  ['disable','test',682,133,'TC-202 · No email','Verify that No email is saved','ADO · TC-202','Draft for review',
+   'Start with Email saved. Choose No email and select Save. Reopen Notification Settings and check that No email is still selected.'],
+  ['sign-in','test',686,204,'TC-203 · Sign-in','Require sign-in for Notification Settings','ADO · TC-203','Draft for review',
+   'Start signed out and open Notification Settings. Verify that the documented sign-in screen appears.'],
+  ['data','context',664,273,'Test accounts','Test accounts and starting settings','QA-0142 · Test data','Ready for drafting',
+   'Use demo accounts with known saved preferences. Write the starting preference in each case so QA can repeat the steps.'],
+  ['standard','source',421,126,'Writing standard','Test-case authoring standard','QA Guide · §2','Current',
+   'Use exact screen labels, include the starting state, and give each action an observable expected result.'],
+  ['persist','decision',459,280,'DEC-08 · Reopen','Check the saved choice after reopening','DEC-08 · QA review','Decided',
+   'Add a reopen step to TC-201 and TC-202. The assertion after reopening maps directly to REQ-02.'],
+  ['reason','decision',576,326,'Reason for DEC-08','Why QA added a reopen step','DEC-08 · Rationale','Recorded',
+   'A choice can still be visible immediately after Save even if the setting was never persisted. Reopening checks what the product actually loads.'],
+  ['review','decision',404,392,'Review note 03','QA review of the first draft','QA-0142 · Review 03','Resolved in draft',
+   'Both preference cases originally ended at Save. Add a separate Action and Expected Result for reopening the page and observing the saved choice.'],
+  ['history','decision',258,304,'Revision history','Decision history for CR-0142','QA-0142 · History','Current',
+   'Design v1.2 clarified persistence. QA recorded the reopen step in DEC-08 and linked the decision back to the review and the affected cases.']
+];
+const connections = [
+  ['brief','feature'],['brief','design'],['brief','scope'],['design','feature'],['design','prior'],['design','flow'],
+  ['design','choice'],['design','save'],['design','access'],['choice','default'],['choice','scope'],
+  ['access','flow'],['access','sign-in'],['save','default'],['save','persist'],['feature','scope'],
+  ['feature','ado'],['feature','standard'],['feature','history'],['feature','persist'],['scope','ado'],['scope','default'],
+  ['standard','ado'],['standard','persist'],['ado','enable'],['ado','disable'],['ado','sign-in'],['ado','data'],
+  ['enable','data'],['disable','data'],['enable','persist'],['disable','persist'],['persist','reason'],
+  ['persist','review'],['persist','history'],['history','review'],['prior','history']
+];
+const typeLabels = {context:'Context',source:'Source document',requirement:'Requirement',test:'Azure DevOps',decision:'QA record',question:'Open question'};
+
+function svgElement(tag, attributes) {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key,value] of Object.entries(attributes)) element.setAttribute(key,value);
+  return element;
+}
+
+const nodes = new Map(noteData.map(([id,type,x,y,label,title,reference,status,body]) => {
+  const size = id === 'feature' ? 12 : 7;
+  const element = svgElement('g',{class:'graph-node node-' + type,role:'button',tabindex:0,'aria-label':title,'aria-pressed':'false','data-id':id});
+  const text = svgElement('text',{x:size + 6,y:4});
+  text.textContent = label;
+  const tooltip = svgElement('title',{});
+  tooltip.textContent = title;
+  element.append(tooltip,svgElement('circle',{class:'node-target',r:18}),
+    svgElement('circle',{class:'halo',r:size + 4}),svgElement('circle',{class:'dot',r:size}),text);
+  nodesLayer.append(element);
+  return [id,{id,type,x,y,label,title,reference,status,body,element,neighbors:[]}];
+}));
+const edges = connections.map(([from,to]) => {
+  const a = nodes.get(from);
+  const b = nodes.get(to);
+  a.neighbors.push(b);
+  b.neighbors.push(a);
+  const line = svgElement('line',{class:'graph-edge'});
+  edgesLayer.append(line);
+  return {a,b,line};
+});
+let selected = nodes.get('feature');
+let gesture;
+
+function drawLayout() {
+  for (const {x,y,element} of nodes.values()) element.setAttribute('transform',`translate(${x} ${y})`);
+  for (const {a,b,line} of edges) {
+    line.setAttribute('x1',a.x);
+    line.setAttribute('y1',a.y);
+    line.setAttribute('x2',b.x);
+    line.setAttribute('y2',b.y);
+  }
+}
+
+function drawView() {
+  const rounded = [view.x,view.y,view.scale].map(value => Number(value.toFixed(4)));
+  const [x,y,scale] = rounded;
+  camera.setAttribute('transform',`translate(${x} ${y}) scale(${scale})`);
+}
+
+function refreshHighlight() {
+  const query = graphSearch.value.trim().toLowerCase();
+  const matches = new Set();
+  if (query) {
+    for (const node of nodes.values()) {
+      if (`${node.label} ${node.title} ${node.reference} ${node.status}`.toLowerCase().includes(query)) matches.add(node);
+    }
+  }
+  for (const node of nodes.values()) {
+    node.element.classList.toggle('is-match',matches.has(node));
+    node.element.classList.toggle('is-dimmed',Boolean(query) && node !== selected && !matches.has(node));
+  }
+  for (const {a,b,line} of edges) {
+    const connected = a === selected || b === selected;
+    line.classList.toggle('is-linked',connected);
+    line.classList.toggle('is-dimmed',Boolean(query) && !connected && !matches.has(a) && !matches.has(b));
+  }
+  graphStatus.textContent = query
+    ? `${matches.size} matching ${matches.size === 1 ? 'note' : 'notes'}. Press Enter to open the first match.`
+    : `${nodes.size} notes · ${edges.length} links. Select a note to read it. Drag to pan or move a note.`;
+  if (query && matches.size === 0) graphStatus.textContent = 'No matching notes. Try a different title or ID.';
+  return matches;
+}
+
+function selectNode(node) {
+  selected.element.classList.remove('is-selected');
+  selected.element.setAttribute('aria-pressed','false');
+  selected = node;
+  node.element.classList.add('is-selected');
+  node.element.setAttribute('aria-pressed','true');
+  noteTitle.textContent = node.title;
+  memoryDemo.querySelector('#note-type').textContent = typeLabels[node.type];
+  memoryDemo.querySelector('#note-body').textContent = node.body;
+  memoryDemo.querySelector('#note-ref').textContent = node.reference;
+  memoryDemo.querySelector('#note-status').textContent = node.status;
+  noteLinks.replaceChildren(...node.neighbors.map(neighbor => {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = neighbor.title;
+    button.addEventListener('click', () => {
+      selectNode(neighbor);
+      centerOn(neighbor);
+      noteTitle.focus({preventScroll:true});
+    });
+    item.append(button);
+    return item;
+  }));
+  refreshHighlight();
+}
+
+function centerOn(node) {
+  view.scale = Math.max(view.scale,1.25);
+  view.x = bounds.width / 2 - node.x * view.scale;
+  view.y = bounds.height / 2 - node.y * view.scale;
+  drawView();
+}
+
+function zoom(multiplier) {
+  const nextScale = Math.min(3.5,Math.max(.65,view.scale * multiplier));
+  const centerX = bounds.width / 2;
+  const centerY = bounds.height / 2;
+  view.x = centerX - (centerX - view.x) * nextScale / view.scale;
+  view.y = centerY - (centerY - view.y) * nextScale / view.scale;
+  view.scale = nextScale;
+  drawView();
+}
+
+memoryDemo.querySelector('.memory-tools').addEventListener('click',event => {
+  const control = event.target.closest('[data-view]')?.dataset.view;
+  if (control === 'in') zoom(1.28);
+  if (control === 'out') zoom(1 / 1.28);
+  if (control === 'fit') {
+    for (const [id,,x,y] of noteData) Object.assign(nodes.get(id),{x,y});
+    Object.assign(view,{x:0,y:0,scale:1});
+    drawLayout();
+    drawView();
+  }
+});
+
+graphSearch.addEventListener('input',refreshHighlight);
+memoryDemo.querySelector('.memory-search').addEventListener('submit',event => {
+  event.preventDefault();
+  const first = refreshHighlight().values().next().value;
+  if (!first) return;
+  selectNode(first);
+  centerOn(first);
+  noteTitle.focus({preventScroll:true});
+});
+
+function canvasPoint(event) {
+  return new DOMPoint(event.clientX,event.clientY).matrixTransform(canvas.getScreenCTM().inverse());
+}
+
+canvas.addEventListener('pointerdown',event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  const node = nodes.get(event.target.closest('.graph-node')?.dataset.id);
+  if (node) node.element.focus({preventScroll:true});
+  const point = canvasPoint(event);
+  gesture = {id:event.pointerId,point,clientX:event.clientX,clientY:event.clientY,node,x:node?.x ?? view.x,y:node?.y ?? view.y,moved:false};
+  canvas.setPointerCapture(event.pointerId);
+});
+
+canvas.addEventListener('pointermove',event => {
+  if (gesture?.id !== event.pointerId) return;
+  const distance = Math.hypot(event.clientX - gesture.clientX,event.clientY - gesture.clientY);
+  if (!gesture.moved && distance < 5) return;
+  gesture.moved = true;
+  canvas.classList.add('is-dragging');
+  const point = canvasPoint(event);
+  const dx = point.x - gesture.point.x;
+  const dy = point.y - gesture.point.y;
+  if (gesture.node) {
+    gesture.node.x = gesture.x + dx / view.scale;
+    gesture.node.y = gesture.y + dy / view.scale;
+    drawLayout();
+  } else {
+    view.x = gesture.x + dx;
+    view.y = gesture.y + dy;
+    drawView();
+  }
+});
+
+function endGesture(event) {
+  if (gesture?.id !== event.pointerId) return;
+  if (event.type === 'pointerup' && !gesture.moved && gesture.node) selectNode(gesture.node);
+  gesture = undefined;
+  canvas.classList.remove('is-dragging');
+}
+canvas.addEventListener('pointerup',endGesture);
+canvas.addEventListener('pointercancel',endGesture);
+canvas.addEventListener('lostpointercapture',endGesture);
+
+canvas.addEventListener('keydown',event => {
+  const node = nodes.get(event.target.closest('.graph-node')?.dataset.id);
+  if (!node || !['Enter',' '].includes(event.key)) return;
+  event.preventDefault();
+  selectNode(node);
+  const x = node.x * view.scale + view.x;
+  const y = node.y * view.scale + view.y;
+  if (x < 20 || y < 20 || x > bounds.width - 20 || y > bounds.height - 20) centerOn(node);
+});
+
+canvas.addEventListener('click',event => {
+  const node = nodes.get(event.target.closest('.graph-node')?.dataset.id);
+  if (event.detail === 0 && node) selectNode(node);
+});
+
+drawLayout();
+drawView();
+selectNode(selected);
+memoryDemo.hidden = false;
+</script>
+</body>
+</html>
