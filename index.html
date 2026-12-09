@@ -44,7 +44,7 @@ section{scroll-margin-top:1.1rem}
 .section{border-top:1px solid var(--ink);padding-block:clamp(1.5rem,3.5vw,2.8rem) clamp(2.4rem,5vw,4rem)}
 .intro{margin-top:.5rem;max-width:62ch;color:var(--muted)}
 .walkthrough{border:1px solid var(--line);background:var(--panel);margin-top:1.3rem;border-radius:var(--radius);overflow:hidden}
-.tabs{display:none;grid-template-columns:repeat(3,1fr);background:var(--ink)}
+.tabs{display:none;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--ink)}
 .walkthrough[data-ready] .tabs{display:grid}
 .tabs button{min-height:3.25rem;border:0;border-right:1px solid #516487;background:transparent;color:#fff;padding:.55rem .8rem;font-size:.92rem;font-weight:680;text-align:left}
 .tabs button:last-child{border-right:0}
@@ -138,7 +138,9 @@ footer a{color:#d4dfff}
 header .wrap{padding:.6rem 0;align-items:flex-start;flex-direction:column}
 .hero{padding-block:2.3rem 2rem}
 .pairs,.research-grid{grid-template-columns:1fr;gap:.7rem}
-.tabs button{padding:.48rem .35rem;font-size:.82rem;min-height:3rem}
+.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tabs button{padding:.48rem .55rem;font-size:.82rem;min-height:2.75rem}
+.tabs button:nth-child(-n+2){border-bottom:1px solid #516487}
 footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -159,11 +161,12 @@ footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
   <section class="hero" aria-labelledby="home-title">
    <div>
     <h1 id="home-title">Writing test cases with AI</h1>
-    <p>Start with the design document for a change request or new initiative. Work out what needs testing, then write new test cases for QA review.</p>
+    <p>Start with the design document for a change request or new initiative. Review it, find gaps, then write new test cases from the confirmed requirements.</p>
     <a class="primary" href="#walkthrough">Explore the workflow <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 4v11m-5-5 5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
    </div>
    <ol>
-    <li>Analyze the design</li>
+    <li>Review the design</li>
+    <li>Find and record gaps</li>
     <li>Decide what to test</li>
     <li>Write and review test cases</li>
    </ol>
@@ -174,23 +177,43 @@ footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
    <p class="intro">The design tells us what the system should do. Existing Azure DevOps cases show how the team writes tests.</p>
    <div class="walkthrough">
     <div class="tabs" role="tablist" aria-label="Walkthrough steps">
-     <button type="button" id="tab-rule" role="tab" aria-controls="rule">1. Analyze the design</button>
-     <button type="button" id="tab-coverage" role="tab" aria-controls="coverage">2. Decide what to test</button>
-     <button type="button" id="tab-draft" role="tab" aria-controls="draft">3. Write test cases</button>
+     <button type="button" id="tab-rule" role="tab" aria-controls="rule">1. Review the design</button>
+     <button type="button" id="tab-gaps" role="tab" aria-controls="gaps">2. Find gaps</button>
+     <button type="button" id="tab-coverage" role="tab" aria-controls="coverage">3. Plan test coverage</button>
+     <button type="button" id="tab-draft" role="tab" aria-controls="draft">4. Write test cases</button>
     </div>
     <section class="tab-panel" id="rule" role="tabpanel" tabindex="0" aria-labelledby="tab-rule">
      <div class="panel-grid">
       <div class="panel-copy">
        <h3>What does the design say?</h3>
-       <p>Read the design document and its requirements. Identify who uses the feature, what they can do, and what they should see. Note any details the document leaves open.</p>
+       <p>Start with the current design and change request. Ask the AI to summarize who uses the feature, what they can do, and what should happen. QA checks that summary against the source.</p>
        <details>
         <summary>Open a short example design</summary>
-        <div><p><strong>New feature: email preferences.</strong> On Notification Settings, a signed-in user can choose <strong>Email</strong> or <strong>No email</strong>. After they select <strong>Save</strong>, the same choice appears when they reopen the page.</p><p><strong>Open question:</strong> Which choice should a new account show before the user saves anything?</p></div>
+        <div><p><strong>New feature: email preferences.</strong> On Notification Settings, a signed-in user can choose <strong>Email</strong> or <strong>No email</strong>. After they select <strong>Save</strong>, the same choice appears when they reopen the page.</p><p><strong>Source:</strong> Notification Settings design v1.2, section 3.</p></div>
        </details>
       </div>
       <aside class="aside">
        <strong>Output from this step</strong>
-       <p>A short list of requirements, their source sections, and questions for the person who owns the design.</p>
+       <p>A checked summary of the change, the requirements, and where each requirement appears in the design.</p>
+      </aside>
+     </div>
+    </section>
+    <section class="tab-panel" id="gaps" role="tabpanel" tabindex="0" aria-labelledby="tab-gaps">
+     <div class="panel-grid">
+      <div class="panel-copy">
+       <h3>What’s missing, unclear, or inconsistent?</h3>
+       <p>Review the requirements for missing outcomes, unclear rules, and statements that conflict. For each gap, record the source section, the question, who can answer it, and which test scenarios it affects.</p>
+       <details>
+        <summary>Open the example gap list</summary>
+        <div class="pairs">
+         <div class="pair"><p class="kicker">Q-014 · Open</p><h3>New-account default</h3><p>Section 3 lists Email and No email. Which one appears before a user saves a choice?</p><p><strong>Ask:</strong> Design owner. <strong>Hold:</strong> The new-account default test.</p></div>
+         <div class="pair"><p class="kicker">Q-015 · Open</p><h3>Save failure</h3><p>Section 3 describes a successful save. What should the user see if Save fails, and what happens to the previous choice?</p><p><strong>Ask:</strong> Design owner. <strong>Hold:</strong> The failed-save test.</p></div>
+        </div>
+       </details>
+      </div>
+      <aside class="aside">
+       <strong>Which tests can move forward?</strong>
+       <p>Continue with confirmed requirements. Hold scenarios that depend on an open gap. Once the design owner answers, record the decision, reason, and source in the memory layer before writing those test cases.</p>
       </aside>
      </div>
     </section>
@@ -198,10 +221,10 @@ footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
      <div class="panel-grid">
       <div class="panel-copy">
        <h3>Which situations should we check?</h3>
-       <p>List the situations that prove the documented behavior. Include different roles, choices, or limits when the design says they affect the result.</p>
+       <p>Turn each confirmed requirement into situations to test. Include different roles, choices, or limits when they change the expected result.</p>
        <details>
         <summary>See situations from the example design</summary>
-        <ul><li>Switch from <strong>No email</strong> to <strong>Email</strong>, save, and reopen the page to confirm the choice.</li><li>Switch from <strong>Email</strong> to <strong>No email</strong>, save, and reopen the page to confirm the choice.</li><li>Ask what a new account should show before drafting a test for the default choice.</li></ul>
+        <ul><li>Switch from <strong>No email</strong> to <strong>Email</strong>, save, and reopen the page to confirm the choice.</li><li>Switch from <strong>Email</strong> to <strong>No email</strong>, save, and reopen the page to confirm the choice.</li><li>Leave the new-account default and failed-save tests open until the design owner answers.</li></ul>
        </details>
       </div>
       <aside class="aside">
@@ -222,7 +245,7 @@ footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
          <div class="pair"><p class="kicker">Step 1</p><dl><dt>Action</dt><dd>Select Email, then select Save.</dd><dt>Expected Result</dt><dd>Email is selected.</dd></dl></div>
          <div class="pair"><p class="kicker">Step 2</p><dl><dt>Action</dt><dd>Leave Notification Settings and reopen it.</dd><dt>Expected Result</dt><dd>Email is still selected.</dd></dl></div>
         </div>
-        <p>Source: fictional Notification Settings design. The default for a new account still needs clarification.</p>
+        <p>Source: Notification Settings design v1.2, section 3. This case covers a successful save.</p>
        </details>
       </div>
       <aside class="aside">
@@ -236,7 +259,7 @@ footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
 
   <section class="section" id="memory" aria-labelledby="memory-title">
    <h2 id="memory-title">Explore the memory layer</h2>
-   <p class="intro">Follow a fictional change request from its design and requirements to draft tests, QA decisions, and the questions still open.</p>
+   <p class="intro">Follow a fictional change request from design review and open gaps to draft test cases and QA decisions.</p>
    <div class="memory-demo" id="memory-demo" hidden>
     <div class="memory-workspace">
      <div class="memory-toolbar">
@@ -291,7 +314,7 @@ footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
     </div>
     <div>
      <h3>How we would tell what helps</h3>
-     <ul><li>Time to a QA-approved case</li><li>Corrections needed during review</li><li>Missing scenarios found</li></ul>
+     <ul><li>Time to a QA-approved case</li><li>Corrections needed during review</li><li>Design gaps found before drafting</li><li>Missing test scenarios found</li></ul>
      <details>
       <summary>Research references</summary>
       <ul>
@@ -362,7 +385,7 @@ const noteData = [
   ['brief','context',301,66,'CR-0142','Change request','CR-0142 · Scope','Confirmed',
    'Add a signed-in notification preference. Scope covers what the user can select and whether the selection persists. Message delivery is handled separately.'],
   ['design','source',123,140,'Design v1.2','Notification Settings design','DES-0142 v1.2 · §3','Approved for QA design',
-   'The design describes both preference options, the Save action, and reading the saved preference on reopen. The default for new accounts is still open.'],
+   'The design describes both preference options, the Save action, and the saved preference on reopen. The new-account default and failed-save behavior are still open.'],
   ['prior','source',48,65,'Design v1.1','Earlier design revision','DES-0142 v1.1 · §3','Superseded',
    'The earlier revision mentions saving a preference but leaves the next visit unspecified. Use v1.2 for expected results and keep this version for context.'],
   ['flow','source',47,224,'Settings flow','Notification Settings screen flow','DES-0142 v1.2 · §3.1','Approved for QA design',
@@ -375,8 +398,12 @@ const noteData = [
    'Use a signed-in account for the preference cases. The separate access case checks a signed-out visit against the documented sign-in flow.'],
   ['default','question',174,395,'Q-014 · Default','What should a new account show?','Q-014 · Design clarification','Open',
    'The design doesn’t say whether a new account defaults to Email or No email. Ask the design owner before setting the expected result.'],
+  ['gaps','context',67,390,'Design gaps','Design review and gap list','QA-0142 · Design review','Review complete · 2 gaps open',
+   'QA reviewed design v1.2, section 3. Q-014 blocks testing the new-account default and Q-015 blocks testing a failed save. The confirmed save and access scenarios can proceed.'],
+  ['failure','question',281,433,'Q-015 · Save failure','What happens if Save fails?','Q-015 · Design clarification','Open',
+   'Ask the design owner what appears on failure and whether the previously saved choice remains. Hold the failed-save test until the outcome is confirmed.'],
   ['scope','context',492,66,'Coverage list','Requirements and case coverage','QA-0142 · Coverage','Draft',
-   'Draft cases cover enabling and turning off email and opening Settings while signed out. Coverage of the new-account default is waiting on Q-014.'],
+   'Draft cases cover enabling and turning off email and opening Settings while signed out. Coverage of the new-account default and failed save is waiting on Q-014 and Q-015.'],
   ['ado','test',537,155,'Azure DevOps suite','Notification Settings test suite','ADO · Demo suite QA-0142','Draft',
    'Groups the new test cases for this change. Use the team’s existing writing standard for titles, setup, Action, and Expected Result.'],
   ['enable','test',673,70,'TC-201 · Email','Verify that Email is saved','ADO · TC-201','Draft for review',
@@ -405,7 +432,8 @@ const connections = [
   ['feature','ado'],['feature','standard'],['feature','history'],['feature','persist'],['scope','ado'],['scope','default'],
   ['standard','ado'],['standard','persist'],['ado','enable'],['ado','disable'],['ado','sign-in'],['ado','data'],
   ['enable','data'],['disable','data'],['enable','persist'],['disable','persist'],['persist','reason'],
-  ['persist','review'],['persist','history'],['history','review'],['prior','history']
+  ['persist','review'],['persist','history'],['history','review'],['prior','history'],
+  ['design','gaps'],['gaps','default'],['gaps','failure'],['gaps','scope'],['failure','save']
 ];
 const typeLabels = {context:'Context',source:'Source document',requirement:'Requirement',test:'Azure DevOps',decision:'QA record',question:'Open question'};
 
