@@ -114,6 +114,8 @@ details>ul li+li{margin-top:.3rem}
 .node-test{--node-color:#c7acff}
 .node-decision{--node-color:#edba71}
 .node-question{--node-color:#f3a29e}
+#evals .panel-grid{margin-top:1.25rem}
+#evals .panel-grid h3+p{margin:.55rem 0 .9rem}
 .research{background:var(--ink);color:#fffdf7;padding-block:clamp(2rem,5vw,4rem)}
 .research a,.research summary{color:#d4dfff}
 .research .intro,.research p{color:#e1e8f8}
@@ -152,7 +154,7 @@ footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
  <div class="wrap">
   <a class="wordmark" href="#top">QA workflow</a>
   <nav aria-label="Main navigation">
-   <a href="#walkthrough">Walkthrough</a><a href="#memory">Memory layer</a><a href="#research">Research</a>
+   <a href="#walkthrough">Walkthrough</a><a href="#memory">Memory layer</a><a href="#evals">Evals</a><a href="#research">Research</a>
   </nav>
  </div>
 </header>
@@ -294,6 +296,33 @@ footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
    </div>
    <noscript><p class="intro">The memory layer links the approved design to requirements, draft test cases, decisions, reasons, and open questions. Enable JavaScript to explore those links in the graph.</p></noscript>
   </section>
+
+  <section class="section" id="evals" aria-labelledby="evals-title">
+   <h2 id="evals-title">Evaluate the AI workflow with Langfuse</h2>
+   <p class="intro">Run the same fictional designs when a prompt or model changes. Use Python for checks like required fields and valid requirement IDs. Have QA review coverage, expected results, and whether a tester can run each case.</p>
+   <div class="panel-grid">
+    <div>
+     <h3>Compare two sample runs</h3>
+     <p>The design says a successful save preserves the choice. It leaves failed saves unspecified. QA expects a successful-save case and a question about failed saves.</p>
+     <details open>
+      <summary>Sample run A · Pass</summary>
+      <div><p><strong>Design review:</strong> Flags the missing failed-save behavior.</p><p><strong>Coverage and drafting:</strong> Writes the successful-save case and leaves the failed-save case open for clarification.</p></div>
+     </details>
+     <details>
+      <summary>Sample run B · Fail</summary>
+      <div><p><strong>Design review:</strong> Misses the failed-save gap.</p><p><strong>Coverage and drafting:</strong> Adds a failed-save test with the invented expected message “Unable to save preferences.” QA marks the run as failed.</p></div>
+     </details>
+    </div>
+    <aside class="aside">
+     <strong>What Langfuse records</strong>
+     <p>A trace shows what happened during design review, coverage planning, and drafting. An experiment compares results across prompt or model versions on the same examples.</p>
+     <p>QA decisions and reasons go in the memory layer. Evaluation scores and run details go in Langfuse.</p>
+     <p><a href="https://langfuse.com/docs/evaluation/get-started/evaluate-experiments">Langfuse experiments</a> · <a href="https://langfuse.com/docs/evaluation/scores/overview">Evaluation scores</a></p>
+    </aside>
+   </div>
+   <p class="intro">These are illustrative results. This site shows how an eval would work.</p>
+  </section>
+
  </div>
 
  <section class="research" id="research" aria-labelledby="research-title">
