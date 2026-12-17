@@ -116,6 +116,16 @@ details>ul li+li{margin-top:.3rem}
 .node-question{--node-color:#f3a29e}
 #evals .panel-grid{margin-top:1.25rem}
 #evals .panel-grid h3+p{margin:.55rem 0 .9rem}
+.lifecycle-list{margin-top:1.25rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.lifecycle-list details{padding:0;border:0}
+.lifecycle-list details+details{border-top:1px solid var(--line)}
+.lifecycle-list summary{width:100%;padding:.8rem 1rem}
+.lifecycle-list details[open] summary{background:var(--tint)}
+.lifecycle-list dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;padding:0 1rem .9rem}
+.lifecycle-list dt{font-weight:720;margin-bottom:.2rem}
+.lifecycle-list dd{color:var(--muted)}
+.lifecycle-list dd a{display:inline-block;margin-top:.2rem}
+.lifecycle-evals{margin-top:1rem}
 .research{background:var(--ink);color:#fffdf7;padding-block:clamp(2rem,5vw,4rem)}
 .research a,.research summary{color:#d4dfff}
 .research .intro,.research p{color:#e1e8f8}
@@ -139,7 +149,7 @@ footer a{color:#d4dfff}
 @media(max-width:32rem){
 header .wrap{padding:.6rem 0;align-items:flex-start;flex-direction:column}
 .hero{padding-block:2.3rem 2rem}
-.pairs,.research-grid{grid-template-columns:1fr;gap:.7rem}
+.pairs,.research-grid,.lifecycle-list dl{grid-template-columns:1fr;gap:.7rem}
 .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tabs button{padding:.48rem .55rem;font-size:.82rem;min-height:2.75rem}
 .tabs button:nth-child(-n+2){border-bottom:1px solid #516487}
@@ -154,7 +164,7 @@ footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
  <div class="wrap">
   <a class="wordmark" href="#top">QA workflow</a>
   <nav aria-label="Main navigation">
-   <a href="#walkthrough">Walkthrough</a><a href="#memory">Memory layer</a><a href="#evals">Evals</a><a href="#research">Research</a>
+   <a href="#lifecycle">Lifecycle</a><a href="#walkthrough">Walkthrough</a><a href="#memory">Memory layer</a><a href="#evals">Evals</a><a href="#research">Research</a>
   </nav>
  </div>
 </header>
@@ -162,16 +172,80 @@ footer .wrap{align-items:flex-start;flex-direction:column;gap:.3rem}
  <div class="wrap">
   <section class="hero" aria-labelledby="home-title">
    <div>
-    <h1 id="home-title">Writing test cases with AI</h1>
-    <p>Start with the design document for a change request or new initiative. Review it, find gaps, then write new test cases from the confirmed requirements.</p>
-    <a class="primary" href="#walkthrough">Explore the workflow <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 4v11m-5-5 5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <h1 id="home-title">From design review to tested change</h1>
+    <p>Follow a change from design review through test execution. See where AI helps, which tools the team uses, and who checks the work.</p>
+    <a class="primary" href="#lifecycle">Explore the workflow <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 4v11m-5-5 5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
    </div>
    <ol>
-    <li>Review the design</li>
-    <li>Find and record gaps</li>
-    <li>Decide what to test</li>
-    <li>Write and review test cases</li>
+    <li>Review the design and find gaps</li>
+    <li>Plan coverage and draft cases</li>
+    <li>Run tests and verify fixes</li>
+    <li>Report results and record decisions</li>
    </ol>
+  </section>
+
+  <section class="section" id="lifecycle" aria-labelledby="lifecycle-title">
+   <h2 id="lifecycle-title">The testing lifecycle</h2>
+   <p class="intro">Open a stage to see what the team starts with, which tools it uses, and what it hands to the next stage. The pilot would focus on reviewing designs and writing test cases. This website illustrates the proposed workflow with fictional data.</p>
+   <div class="lifecycle-list">
+    <details name="lifecycle-step" open>
+     <summary>1. Set scope and priorities</summary>
+     <dl>
+      <div><dt>Start with</dt><dd>A change request or new initiative, its target release, and the current design.</dd></div>
+      <div><dt>Use the tools</dt><dd>Enter the change ID and release in a proposed <strong>Streamlit</strong> screen and attach the design. <strong>Python</strong> prepares the file for review. Use <strong>MarkItDown</strong> if a Word or PDF file needs to be converted to text.</dd></div>
+      <div><dt>Hand off</dt><dd>QA confirms what’s in scope and which risks to test first. Carry the design version and source sections into the review.</dd></div>
+     </dl>
+    </details>
+    <details name="lifecycle-step">
+     <summary>2. Gather related evidence</summary>
+     <dl>
+      <div><dt>Start with</dt><dd>The confirmed scope, design, and links on the change request.</dd></div>
+      <div><dt>Use the tools</dt><dd>For the pilot, select relevant <strong>Azure DevOps CSV</strong> examples and <strong>Memory layer</strong> notes. For a larger library, test <strong>Azure AI Search</strong> if it’s available in the approved environment. Compare keyword search for exact IDs with semantic search for similar wording. <strong>RAG</strong> gives the approved model the selected material with its source references.</dd></div>
+      <div><dt>Hand off</dt><dd>The current design establishes expected behavior. Azure DevOps cases show existing coverage and writing style. Memory notes explain previous decisions. Filter automated search by access and release.</dd></div>
+     </dl>
+    </details>
+    <details name="lifecycle-step">
+     <summary>3. Review the design and find gaps</summary>
+     <dl>
+      <div><dt>Start with</dt><dd>The source pack from stage 2.</dd></div>
+      <div><dt>Use the tools</dt><dd><strong>Python</strong> sends the sources to an <strong>approved AI model</strong> with a design-review prompt. The model proposes requirements and questions with source references. QA checks them on the review screen.</dd></div>
+      <div><dt>Hand off</dt><dd>A list of confirmed requirements and a gap log with an owner and affected scenarios. If the design omits what happens when Save fails, ask the design owner and hold the affected test. <a href="#walkthrough">See the design walkthrough</a>.</dd></div>
+     </dl>
+    </details>
+    <details name="lifecycle-step">
+     <summary>4. Plan coverage and write test cases</summary>
+     <dl>
+      <div><dt>Start with</dt><dd>Confirmed requirements and approved Azure DevOps examples.</dd></div>
+      <div><dt>Use the tools</dt><dd>A second <strong>AI prompt</strong> maps requirements to scenarios and drafts the setup, <strong>Action</strong>, and <strong>Expected Result</strong>. <strong>Python</strong> checks the draft’s structured fields and reference IDs. QA checks coverage, wording, and whether each result follows from the design.</dd></div>
+      <div><dt>Hand off</dt><dd>QA-approved cases for Azure DevOps. Include relevant negative paths, boundaries, and regression scenarios where the design supports them.</dd></div>
+     </dl>
+    </details>
+    <details name="lifecycle-step">
+     <summary>5. Prepare and run tests</summary>
+     <dl>
+      <div><dt>Start with</dt><dd>Approved cases, the target build, and a test environment.</dd></div>
+      <div><dt>Use the tools</dt><dd>Testers check accounts, permissions, test data, and dependencies. They run cases in <strong>Azure DevOps Test Plans</strong> and capture actual results and evidence against the build.</dd></div>
+      <div><dt>Hand off</dt><dd>Pass, fail, or blocked results with enough evidence for someone else to see what happened.</dd></div>
+     </dl>
+    </details>
+    <details name="lifecycle-step">
+     <summary>6. Triage failures and verify fixes</summary>
+     <dl>
+      <div><dt>Start with</dt><dd>Failed test results and the expected behavior from the design.</dd></div>
+      <div><dt>Use the tools</dt><dd>Link confirmed defects to their test results in <strong>Azure DevOps</strong>. AI can summarize the evidence and suggest related cases. QA verifies the fix and reruns the affected regression tests.</dd></div>
+      <div><dt>Hand off</dt><dd>Retest results and any issues or risks that still need a decision.</dd></div>
+     </dl>
+    </details>
+    <details name="lifecycle-step">
+     <summary>7. Report results and record decisions</summary>
+     <dl>
+      <div><dt>Start with</dt><dd>Test results, open defects, and design decisions made during the change.</dd></div>
+      <div><dt>Use the tools</dt><dd>Summarize results from <strong>Azure DevOps</strong> for the release owner. Use shared Markdown notes in the <strong>Memory layer</strong> to record reusable decisions, their reasons, sources, and revision history.</dd></div>
+      <div><dt>Hand off</dt><dd>A release summary and decisions the next tester can reuse. <a href="#memory">Explore the linked decision notes</a>.</dd></div>
+     </dl>
+    </details>
+   </div>
+   <p class="aside lifecycle-evals"><strong>Evaluate the AI across stages 2–4.</strong> Use <strong>Langfuse</strong> to compare the same examples across prompt or model versions. Score retrieval, gap detection, and draft quality so the team can see where a mistake started. <a href="#evals">Compare two sample runs</a>.</p>
   </section>
 
   <section class="section" id="walkthrough" aria-labelledby="walkthrough-title">
